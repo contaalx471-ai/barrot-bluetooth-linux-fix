@@ -1,0 +1,26 @@
+--- a/drivers/bluetooth/btusb.c
++++ b/drivers/bluetooth/btusb.c
+@@ -63,8 +63,11 @@
+ #define BTUSB_INTEL_BROKEN_SHUTDOWN_LED	0x2000000
+ #define BTUSB_INTEL_BROKEN_INITIAL_NCMD 0x4000000
+ #define BTUSB_INTEL_NO_WBS_SUPPORT	0x8000000
++#define BTUSB_BARROT		0x10000000
+ 
+ static const struct usb_device_id btusb_table[] = {
++	{ USB_DEVICE(0x33fa, 0x0010), .driver_info = BTUSB_BARROT },
++	{ USB_DEVICE(0x33fa, 0x0012), .driver_info = BTUSB_BARROT },
+ 	/*
+ 	 * NXP IW610 (0471:0215): the composite device reports Bluetooth
+ 	 * class at the whole-device level, so the generic entry below
+@@ -848,6 +851,11 @@
+ 		}
+ 
+ 		if (!hci_skb_expect(skb)) {
++			if (count && count < HCI_EVENT_HDR_SIZE) {
++				bt_dev_warn(data->hdev,
++					    "Unexpected continuation: %d bytes", count);
++				count = 0;
++			}
+ 			/* Complete frame */
+ 			data->recv_event(data->hdev, skb);
+ 			skb = NULL;
